@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دید سگ</title>
+<meta name="claude:search" content="A phone camera app that shows the world the way a dog sees it, live or from a photo. It turns the image into the dog's two-colour (blue–yellow) vision, lowers sharpness to dog acuity, flattens fine brightness contrast and simulates dim light, with a split view against the normal picture. It is a dark, viewfinder-style page in Persian and English, with a science sheet with sources.">
+<meta name="theme-color" content="#0b1430">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday science toy: a camera viewfinder, calm and exact
+   IDEA a camera viewfinder whose own UI is limited to the colours a dog can tell apart
+   PICTURE the live camera frame itself, full height, with a draggable human|dog divider
+   COLOUR deep dog-blue ground #0b1430, dog-yellow #f2d03b accent, blue #5b8cff support, near-white ink
+   TYPE Vazirmatn 800 for titles and numbers, Vazirmatn 400 for text
+   LAYOUT one screen: slim title bar, viewfinder fills the rest, control dock at the bottom; settings and science are sheets over the viewfinder */
+:root{color-scheme:dark;--bg:#0b1430;--panel:#121d40;--line:#26335f;--ink:#eef0f7;--dim:#a9b2d0;--y:#f2d03b;--b:#5b8cff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:8px 16px}
+header h1{font-size:22px;font-weight:800;margin:0;letter-spacing:-.01em;line-height:1.1}
+header p{margin:0;color:var(--dim);font-size:13px;flex:1}
+.ib{background:none;border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px}
+.ib:hover{border-color:var(--y)}
+#stage{position:relative;overflow:hidden;background:#05091a;touch-action:none;user-select:none;-webkit-user-select:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+#divider{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);box-shadow:0 0 0 1px #0008;transform:translateX(-1px);pointer-events:none}
+#divider i{position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--ink);box-shadow:0 2px 10px #0009}
+#divider i::before,#divider i::after{content:"";position:absolute;top:14px;border:6px solid transparent}
+#divider i::before{left:5px;border-right-color:var(--bg)}
+#divider i::after{right:5px;border-left-color:var(--bg)}
+.tag{position:absolute;top:12px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#0b1430cc;pointer-events:none}
+#tagH{left:12px}
+#tagD{right:12px;color:var(--y)}
+#note{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:6px 14px;border-radius:12px;background:#0b1430e0;font-size:13px;color:var(--dim);text-align:center;pointer-events:none}
+#note:empty{display:none}
+.dock{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.main{background:var(--y);color:#141000;border-color:var(--y)}
+.btn[aria-pressed=true]{border-color:var(--b);background:#1b2d66}
+.btn:focus-visible,.ib:focus-visible,input:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.btn[hidden]{display:none}
+.sheet{position:absolute;inset:auto 0 0 0;max-height:78%;overflow:auto;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:18px max(16px,4vw) 22px;box-shadow:0 -10px 30px #0008;z-index:5}
+.sheet[hidden]{display:none}
+.sheet h2{font-size:20px;margin:0 0 12px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 28px}
+.field label,.field .lab{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--dim);margin-bottom:6px}
+.field b{color:var(--ink);font-weight:600;white-space:nowrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:var(--bg);cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--b);color:#fff;font-weight:600}
+input[type=range]{width:100%;height:36px;accent-color:var(--y);margin:0}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;cursor:pointer}
+.checks input{width:18px;height:18px;accent-color:var(--y)}
+.hint{font-size:13px;color:var(--dim);margin:6px 0 0}
+#info{inset:0;max-height:none;border-radius:0;padding-top:16px;background:var(--bg)}
+#info .wrap{max-width:820px;margin:0 auto}
+#info h3{font-size:17px;margin:22px 0 6px;color:var(--y)}
+#info p,#info li{color:#d6dbee;font-size:15.5px}
+#info ul{padding-inline-start:20px;margin:6px 0}
+#info .src{font-size:13px;color:var(--dim)}
+#info a{color:var(--b)}
+.figbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.figbox canvas{width:100%;height:46px;display:block;border-radius:6px}
+.figbox .cap{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin:4px 0 8px}
+.fov{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center;font-size:14px}
+.fov svg{width:100%;max-width:220px;height:auto}
+.sticky{position:sticky;top:-16px;display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:8px 0;z-index:1}
+@media (max-width:600px){header p{display:none}.btn span.l{display:none}.row{flex-wrap:nowrap;gap:6px}.btn{padding:0 11px}.btn.main svg,#photoBtn svg{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title">دید سگ</h1>
+  <p data-t="tagline">دنیا را با چشم یک سگ ببینید: رنگ، وضوح، کنتراست و نور کم، بر پایه‌ی داده‌های علمی.</p>
+  <button class="ib" id="langBtn" type="button" lang="en">English</button>
+  <button class="ib" id="infoBtn" type="button" data-t="info">علمِ پشتش</button>
+</header>
+
+<main id="stage">
+  <canvas id="view"></canvas>
+  <div id="divider" hidden><i></i></div>
+  <span class="tag" id="tagH">انسان</span>
+  <span class="tag" id="tagD">سگ</span>
+  <div id="note"></div>
+
+  <section class="sheet" id="settings" hidden aria-label="تنظیمات">
+    <div class="sticky"><h2 data-t="setTitle">تنظیمات شبیه‌سازی</h2><button class="ib" type="button" data-close data-t="close">بستن</button></div>
+    <div class="grid">
+      <div class="field">
+        <div class="lab" data-t="breed">شکل سر (الگوی شبکیه)</div>
+        <div class="seg" id="segBreed">
+          <button type="button" data-v="long" data-t="long">پوزه بلند · نوار افقی</button>
+          <button type="button" data-v="short" data-t="short">پوزه کوتاه · مرکزی</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lab" data-t="light">نور محیط</div>
+        <div class="seg" id="segLight">
+          <button type="button" data-v="day" data-t="day">روز</button>
+          <button type="button" data-v="night" data-t="night">نور کم / شب</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="acu"><span data-t="acu">وضوح دید سگ</span> <b id="acuV"></b></label>
+        <input type="range" id="acu" min="4" max="14" step="0.5">
+        <p class="hint" data-t="acuHint">پیش‌فرض ۸ سیکل بر درجه ≈ ۲۰/۷۵. بازه‌ی اندازه‌گیری‌شده ۵٫۵ تا ۱۹٫۵ است.</p>
+      </div>
+      <div class="field">
+        <label for="fov"><span data-t="fov">زاویه‌ی دید دوربین (ضلع بلند)</span> <b id="fovV"></b></label>
+        <input type="range" id="fov" min="45" max="110" step="1">
+        <p class="hint" data-t="fovHint">دوربین اصلی بیشتر گوشی‌ها حدود ۶۵ تا ۷۵ درجه. برای محاسبه‌ی دقیق تاری لازم است.</p>
+      </div>
+      <div class="field">
+        <label for="zoom"><span data-t="zoom">بزرگ‌نمایی</span> <b id="zoomV"></b></label>
+        <input type="range" id="zoom" min="1" max="5" step="0.1">
+        <p class="hint" data-t="zoomHint">صفحه‌ی گوشی کل منظره را کوچک نشان می‌دهد؛ با بزرگ‌نمایی، تاری به اندازه‌ی واقعی نزدیک‌تر دیده می‌شود.</p>
+      </div>
+      <div class="field">
+        <div class="lab" data-t="effects">اثرها</div>
+        <div class="checks">
+          <label><input type="checkbox" id="cColor"><span data-t="cColor">رنگ دوفامی</span></label>
+          <label><input type="checkbox" id="cBlur"><span data-t="cBlur">وضوح کمتر</span></label>
+          <label><input type="checkbox" id="cPeri"><span data-t="cPeri">تاری پیرامون</span></label>
+          <label><input type="checkbox" id="cCore"><span data-t="cCore">تفکیک روشنایی</span></label>
+        </div>
+      </div>
+    </div>
+    <p class="hint"><button class="ib" type="button" id="resetBtn" data-t="reset">بازگشت به پیش‌فرض‌ها</button></p>
+  </section>
+
+  <section class="sheet" id="info" hidden aria-label="علم پشت شبیه‌سازی">
+    <div class="wrap" data-lang="fa">
+      <div class="sticky"><h2>سگ‌ها واقعاً چطور می‌بینند؟</h2><button class="ib" type="button" data-close data-t="close">بستن</button></div>
+
+      <h3>۱. رنگ: دو مخروط به جای سه</h3>
+      <p>شبکیه‌ی سگ فقط دو نوع سلول مخروطی دارد: یکی با بیشینه‌ی حساسیت حدود <b>۴۲۹ نانومتر</b> (آبی-بنفش) و دیگری حدود <b>۵۵۵ نانومتر</b> (زرد-سبز). انسان سه نوع دارد (حدود ۴۲۰، ۵۳۰ و ۵۵۹). پس سگ «دوفام» است و دنیایش از دو خانواده‌ی رنگ ساخته شده: آبی‌ها و زردها، با خاکستری میانشان. نوری با طول موج حدود <b>۴۸۰ نانومتر</b> (فیروزه‌ای برای ما) برای سگ بی‌رنگ و خاکستری است. قرمز، نارنجی، زرد و سبز برای سگ بیشتر با روشنایی از هم جدا می‌شوند تا با رنگ. قرمز شبیه زیتونیِ تیره و کدر دیده می‌شود.</p>
+      <div class="figbox">
+        <div class="cap"><span>طیف از دید انسان</span><span>۴۰۰ تا ۷۰۰ نانومتر</span></div>
+        <canvas class="specH" width="600" height="46"></canvas>
+        <div class="cap"><span>همان طیف از دید سگ، محاسبه‌شده از منحنی‌های مخروط ۴۲۹ و ۵۵۵ نانومتر</span><span class="npLab"></span></div>
+        <canvas class="specD" width="600" height="46"></canvas>
+      </div>
+      <p><b>روش این برنامه:</b> اغلب شبیه‌سازها از ماتریس «کوررنگی دوترانوپ» انسان استفاده می‌کنند. اینجا ماتریسی مخصوص سگ ساخته شده: منحنی‌های حساسیت ۴۲۹ و ۵۵۵ نانومتر با الگوی Govardovskii ساخته شدند و پاسخ آن‌ها به چند هزار طیف بازتابی طبیعی زیر نور روز روی RGB برازش شد (R² برابر ۰٫۹۹۹ و ۰٫۹۷). بعد هر پیکسل به رنگی روی صفحه‌ی آبی-زرد برده می‌شود که دقیقاً همان تحریک دو مخروط سگ را بسازد. همین منحنی‌ها به‌تنهایی نقطه‌ی خنثی را ۴۸۱ نانومتر پیش‌بینی می‌کنند، که با اندازه‌گیری رفتاری (حدود ۴۸۰) جور است. نسخه‌ی کامل محاسبه در <code>tools/derive-dog-matrix.mjs</code> است.</p>
+      <p class="src">Neitz, Geist &amp; Jacobs 1989, Visual Neuroscience · Jacobs et al. 1993 · Govardovskii et al. 2000 · Viénot, Brettel &amp; Mollon 1999 · Kasparson et al. 2013 (سگ‌ها در انتخاب، به رنگ بیش از روشنایی تکیه کردند)</p>
+
+      <h3>۲. وضوح: حدود یک‌چهارم انسان</h3>
+      <p>وضوح دید انسانِ سالم ۲۰/۲۰ یعنی حدود ۳۰ سیکل بر درجه است. برای سگ معمولاً <b>۲۰/۷۵</b>، یعنی حدود ۸ سیکل بر درجه، گزارش می‌شود. یعنی سگ جزئیاتی را از ۲۰ قدم می‌بیند که ما از ۷۵ قدم می‌بینیم. آزمایش رفتاری Lind و همکاران (۲۰۱۷) بازه‌ی <b>۵٫۵ تا ۱۹٫۵</b> سیکل بر درجه را در نور روز نشان داد و انسان‌ها را ۳۲ تا ۴۴. برنامه با یک فیلتر گاوسی فرکانس‌های بالاتر از این حد را حذف می‌کند: σ برابر ۰٫۳۴۲ تقسیم بر حدِ وضوح بر حسب درجه، که با زاویه‌ی دید دوربین به پیکسل تبدیل می‌شود. سگ‌ها تطابق چشمی ضعیفی هم دارند (۲ تا ۳ دیوپتر)، پس اجسام نزدیک‌تر از حدود ۳۳ تا ۵۰ سانتی‌متر برایشان تارند. دوربین عمق را نمی‌داند، پس این اثر شبیه‌سازی نشده.</p>
+      <p class="src">Miller &amp; Murphy 1995, JAVMA · Odom et al. 1983 · Lind et al. 2017, PLoS ONE</p>
+
+      <h3>۳. نقشه‌ی شبکیه: نوار افقی یا نقطه‌ی مرکزی</h3>
+      <p>سگ‌های پوزه‌بلند (مثل گرگ، تازی و ژرمن‌شپرد) یک «نوار بینایی» افقی از سلول‌های گانگلیونی متراکم دارند، که دید تیز در امتداد افق را می‌دهد. نژادهای پوزه‌کوتاه (مثل پاگ) ناحیه‌ی مرکزیِ متمرکزتری شبیه انسان دارند. همبستگی این نسبت با طول جمجمه r=−۰٫۸ است. منحنی دقیقِ افت وضوح در پیرامون برای سگ منتشر نشده، پس شدت «تاری پیرامون» در این برنامه یک تقریب است، نه اندازه‌گیری.</p>
+      <p class="src">Peichl 1992 · McGreevy, Grassi &amp; Harman 2004, Brain Behav Evol · Mowat et al. 2008</p>
+
+      <h3>۴. تفکیک روشنایی: نصفِ انسان</h3>
+      <p>سگ‌ها برای تشخیص دو خاکستری به تقریباً دو برابر اختلاف نیاز دارند: کسر وبر <b>۰٫۲۲ تا ۰٫۲۷</b> در برابر حدود <b>۰٫۱۱ تا ۰٫۱۴</b> برای انسان. برنامه در فضای لگاریتمی، اختلاف روشنایی هر نقطه با اطرافش را به اندازه‌ی فاصله‌ی این دو آستانه کم می‌کند. نتیجه این است که بافت‌های کم‌کنتراستی که ما می‌بینیم و سگ نمی‌بیند محو می‌شوند و لبه‌های قوی می‌مانند. این آزمایش فقط روی سه سگ پلیس انجام شده.</p>
+      <p class="src">Pretterer, Bubna-Littitz, Windischbauer, Gabler &amp; Griebel 2004, Journal of Vision 4(3)</p>
+
+      <h3>۵. نور کم: حساس‌تر، اما نه تیزتر</h3>
+      <p>حدود ۹۷٪ گیرنده‌های شبکیه‌ی سگ استوانه‌ای‌اند. لایه‌ی بازتابنده‌ی پشت شبکیه (تاپتوم لوسیدوم) هم نور را دوباره از گیرنده‌ها عبور می‌دهد. به همین دلیل معمولاً گفته می‌شود سگ در نوری ۳ تا ۵ برابر کم‌تر از ما می‌بیند. اما وضوح در نور کم برای هر دو افت می‌کند: سگ ۱٫۸ تا ۳٫۵ سیکل بر درجه و انسان ۵٫۹ تا ۹٫۹. در حالت «نور کم»، سمت انسان تاریک‌تر و کمی تار (۸ سیکل بر درجه) نشان داده می‌شود. سمت سگ روشن‌تر است، اما تارتر، کم‌رنگ‌تر (دید استوانه‌ای) و با کمی نویز. دوربین گوشی نوردهی را خودکار تنظیم می‌کند، پس این حالت فقط اختلاف نسبی را نشان می‌دهد.</p>
+      <p class="src">Miller &amp; Murphy 1995 · Ollivier et al. 2004 · Lind et al. 2017 · Byosiere et al. 2018, Psychonomic Bulletin &amp; Review</p>
+
+      <h3>۶. میدان دید: پهن‌تر، با هم‌پوشانی کمتر</h3>
+      <div class="figbox fov">
+        <div><svg class="fovH" viewBox="0 0 200 130" role="img" aria-label="میدان دید انسان"></svg><div>انسان: حدود ۲۰۰ درجه، دوچشمی ~۱۲۰</div></div>
+        <div><svg class="fovD" viewBox="0 0 200 130" role="img" aria-label="میدان دید سگ"></svg><div>سگ: ۲۴۰ تا ۲۵۰ درجه، دوچشمی ۳۰ تا ۶۰</div></div>
+      </div>
+      <p>دوربین گوشی فقط حدود ۷۰ درجه را می‌گیرد، پس این تفاوت روی تصویر قابل نمایش نیست.</p>
+
+      <h3>۷. چیزهایی که عمداً شبیه‌سازی نشده‌اند</h3>
+      <ul>
+        <li><b>حرکت:</b> سگ‌ها سوسوزنی نور را تا حدود ۷۵ هرتز تشخیص می‌دهند و انسان تا ۵۰ تا ۶۰ (Coile et al. 1989). دوربین ۳۰ فریمی نمی‌تواند این را نشان دهد. ادعای رایجِ «سگ‌ها حرکت را خیلی بهتر می‌بینند» هم در آزمایش حرکت منسجم تأیید نشد (Kanizsamár et al. 2017). پس برنامه حرکت را «برجسته» نمی‌کند.</li>
+        <li><b>فرابنفش:</b> عدسی چشم سگ حدود ۶۱٪ از UVA را عبور می‌دهد (Douglas &amp; Jeffery 2014)، اما دوربین گوشی UV را ثبت نمی‌کند.</li>
+        <li><b>بو و صدا:</b> برای سگ، بخش بزرگی از «دیدن» دنیا با بینی است.</li>
+      </ul>
+      <p class="src">نکته: تصویر دوربین خودش برای چشم انسان تنظیم شده و طیف کامل نور را ندارد. هر شبیه‌سازی روی RGB یک تقریب است. منابع: Byosiere, Chouinard, Howell &amp; Bentosela 2018 (مرور جامع) · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5716585" target="_blank" rel="noopener">Lind et al. 2017</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4027392/" target="_blank" rel="noopener">Douglas &amp; Jeffery 2014</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3730601" target="_blank" rel="noopener">Kasparson et al. 2013</a> · <a href="https://www.eurekalert.org/news-releases/605068" target="_blank" rel="noopener">Pretterer et al. 2004</a></p>
+    </div>
+    <div class="wrap" data-lang="en" lang="en" dir="ltr" hidden>
+      <div class="sticky"><h2>How do dogs really see?</h2><button class="ib" type="button" data-close data-t="close">Close</button></div>
+
+      <h3>1. Colour: two cones instead of three</h3>
+      <p>The dog retina has only two kinds of cone: one peaking near <b>429 nm</b> (violet-blue) and one near <b>555 nm</b> (yellow-green). Humans have three (about 420, 530 and 559 nm). So dogs are dichromats: their world is built from two hue families, blues and yellows, with grey between them. Light near <b>480 nm</b> (turquoise to us) looks colourless grey to a dog. Red, orange, yellow and green differ for a dog mostly in brightness, not hue; red looks like a dark, dull olive.</p>
+      <div class="figbox">
+        <div class="cap"><span>Spectrum as humans see it</span><span>400–700 nm</span></div>
+        <canvas class="specH" width="600" height="46"></canvas>
+        <div class="cap"><span>The same spectrum for a dog, computed from 429 and 555 nm cone curves</span><span class="npLab"></span></div>
+        <canvas class="specD" width="600" height="46"></canvas>
+      </div>
+      <p><b>How this app does it:</b> most simulators reuse the human "deuteranope" colour-blindness matrix. This app uses a dog-specific one. Cone sensitivity curves at 429 and 555 nm were built from the Govardovskii template, and their responses to several thousand natural reflectance spectra in daylight were fitted to RGB (R² 0.999 and 0.97). Each pixel is then moved to the colour on the blue–yellow plane that excites the two dog cones exactly as the original does. The same curves alone predict a neutral point of 481 nm, matching the behavioural measurement (about 480). The full derivation is in <code>tools/derive-dog-matrix.mjs</code>.</p>
+      <p class="src">Neitz, Geist &amp; Jacobs 1989, Visual Neuroscience · Jacobs et al. 1993 · Govardovskii et al. 2000 · Viénot, Brettel &amp; Mollon 1999 · Kasparson et al. 2013 (dogs chose by colour more than by brightness)</p>
+
+      <h3>2. Acuity: about a quarter of ours</h3>
+      <p>Normal human 20/20 vision resolves about 30 cycles per degree. Dogs are usually put at <b>20/75</b>, about 8 cycles per degree: a dog sees from 20 feet what we see from 75. Behavioural tests by Lind et al. (2017) found <b>5.5–19.5</b> cycles per degree in daylight, against 32–44 for humans. The app removes finer detail with a Gaussian filter: σ = 0.342 ÷ acuity, in degrees, converted to pixels using the camera's field of view. Dogs also focus poorly up close (2–3 dioptres), so objects nearer than about 33–50 cm are blurry for them. The camera has no depth information, so this is not simulated.</p>
+      <p class="src">Miller &amp; Murphy 1995, JAVMA · Odom et al. 1983 · Lind et al. 2017, PLoS ONE</p>
+
+      <h3>3. Retina layout: a horizontal streak or a central spot</h3>
+      <p>Long-nosed dogs (wolves, sighthounds, German shepherds) have a horizontal "visual streak" of dense ganglion cells, which gives sharp vision along the horizon. Short-nosed breeds (such as pugs) have a more concentrated, human-like central area; the ratio correlates with skull length (r = −0.8). No exact curve of peripheral acuity loss has been published for dogs, so the strength of "peripheral blur" here is an approximation, not a measurement.</p>
+      <p class="src">Peichl 1992 · McGreevy, Grassi &amp; Harman 2004, Brain Behav Evol · Mowat et al. 2008</p>
+
+      <h3>4. Brightness discrimination: half as good</h3>
+      <p>Dogs need roughly twice the difference to tell two greys apart: a Weber fraction of <b>0.22–0.27</b> against about <b>0.11–0.14</b> for humans. In log space, the app shrinks each point's brightness difference from its surroundings by the gap between these two thresholds. Low-contrast textures that we can see but a dog cannot fade away, while strong edges remain. The study tested only three police dogs.</p>
+      <p class="src">Pretterer, Bubna-Littitz, Windischbauer, Gabler &amp; Griebel 2004, Journal of Vision 4(3)</p>
+
+      <h3>5. Dim light: more sensitive, not sharper</h3>
+      <p>About 97% of a dog's photoreceptors are rods, and a reflective layer behind the retina (the tapetum lucidum) sends light back through them. That is why dogs are often said to see in light 3–5 times dimmer than we need. But acuity drops for both species in dim light: 1.8–3.5 cycles per degree for dogs, 5.9–9.9 for humans. In "dim light" mode the human side is darker and slightly blurred (8 cycles per degree). The dog side is brighter, but blurrier, less colourful (rod vision) and a little noisy. The phone camera sets exposure automatically, so this mode shows only the relative difference.</p>
+      <p class="src">Miller &amp; Murphy 1995 · Ollivier et al. 2004 · Lind et al. 2017 · Byosiere et al. 2018, Psychonomic Bulletin &amp; Review</p>
+
+      <h3>6. Field of view: wider, with less overlap</h3>
+      <div class="figbox fov">
+        <div><svg class="fovH" viewBox="0 0 200 130" role="img" aria-label="Human field of view"></svg><div>Human: about 200°, binocular ~120°</div></div>
+        <div><svg class="fovD" viewBox="0 0 200 130" role="img" aria-label="Dog field of view"></svg><div>Dog: 240–250°, binocular 30–60°</div></div>
+      </div>
+      <p>A phone camera captures only about 70°, so this difference cannot be shown in the image.</p>
+
+      <h3>7. What is deliberately not simulated</h3>
+      <ul>
+        <li><b>Motion:</b> dogs detect flicker up to about 75 Hz, humans 50–60 Hz (Coile et al. 1989). A 30 fps camera cannot show this. The popular claim that dogs see motion much better was not confirmed in a coherent-motion test (Kanizsamár et al. 2017), so the app does not "highlight" motion.</li>
+        <li><b>Ultraviolet:</b> the dog lens passes about 61% of UVA (Douglas &amp; Jeffery 2014), but phone cameras do not record UV.</li>
+        <li><b>Smell and sound:</b> for a dog, much of "seeing" the world happens through the nose.</li>
+      </ul>
+      <p class="src">Note: a camera image is already tuned for human eyes and lacks the full light spectrum, so any RGB-based simulation is an approximation. Sources: Byosiere, Chouinard, Howell &amp; Bentosela 2018 (review) · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5716585" target="_blank" rel="noopener">Lind et al. 2017</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4027392/" target="_blank" rel="noopener">Douglas &amp; Jeffery 2014</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3730601" target="_blank" rel="noopener">Kasparson et al. 2013</a> · <a href="https://www.eurekalert.org/news-releases/605068" target="_blank" rel="noopener">Pretterer et al. 2004</a></p>
+    </div>
+  </section>
+</main>
+
+<div class="dock">
+  <div class="row">
+    <button class="btn main" id="camBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>دوربین زنده</span></button>
+    <button class="btn" id="photoBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg><span data-t="photo">عکس</span></button>
+    <button class="btn" id="flipBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg><span class="l" data-t="flip">چرخش</span></button>
+    <button class="btn" id="cmpBtn" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg><span class="l" data-t="cmp">مقایسه</span></button>
+    <button class="btn" id="saveBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span class="l" data-t="save">ذخیره</span></button>
+    <button class="btn" id="setBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="l" data-t="set">تنظیمات</span></button>
+  </div>
+  <input type="file" id="file" accept="image/*" capture="environment" hidden>
+</div>
+
+<video id="vid" playsinline muted autoplay hidden></video>
+
+<script>
+{
+// ---------- science constants ----------
+// Dog dichromat matrix, linear sRGB -> linear sRGB (column-major for GLSL), derived in tools/derive-dog-matrix.mjs
+const DOG_M = [0.18371, 0.18371, 0.07609, 0.81629, 0.81629, -0.07609, 0, 0, 1];
+const LUM = [0.2126, 0.7152, 0.0722];
+// scotopic (rod) luminance from linear sRGB: V' ≈ -0.80498 X + 1.18214 Y + 0.36169 Z (Larson et al. 1997)
+const RGB2XYZ = [[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]];
+const ROD = (() => { const k = [-0.80498, 1.18214, 0.36169]; const w = [0, 1, 2].map(j => k[0] * RGB2XYZ[0][j] + k[1] * RGB2XYZ[1][j] + k[2] * RGB2XYZ[2][j]); const s = w[0] + w[1] + w[2]; return w.map(x => x / s); })();
+const WEBER_DOG = 0.25, WEBER_HUMAN = 0.125;           // Pretterer et al. 2004; human ~0.11–0.14
+const CORE_T = Math.log(1 + WEBER_DOG) - Math.log(1 + WEBER_HUMAN);
+const NIGHT_ACUITY = 0.33;   // Lind et al. 2017: dim/bright acuity ratio ~1/3
+const HUMAN_NIGHT_GAIN = 0.3; // dogs ~3–5x more sensitive in dim light (Miller & Murphy 1995)
+const HUMAN_NIGHT_ACUITY = 8; // c/deg, humans in dim light 5.9–9.9 (Lind et al. 2017)
+
+const DEF = { breed: 'long', light: 'day', acu: 8, fov: 69, zoom: 1, color: true, blur: true, peri: true, core: true, cmp: true };
+let S = { ...DEF };
+try { Object.assign(S, JSON.parse(localStorage.getItem('dogvision') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('dogvision', JSON.stringify(S)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+// ---------- language ----------
+const T = {
+  fa: { tagD: 'سگ', tagH: 'انسان', tagDN: 'سگ در نور کم', tagHN: 'انسان در نور کم', cam: 'دوربین زنده', stop: 'توقف', cpd: 'سیکل/درجه',
+    np: 'نقطه‌ی خنثی ≈ {n} nm', demo: 'نمونه: یک پارک. «دوربین زنده» یا «عکس» را بزنید. خط وسط را بکشید.',
+    noGL: 'مرورگر شما WebGL را پشتیبانی نمی‌کند.', https: 'دوربین زنده فقط روی صفحه‌ی HTTPS (یا localhost) کار می‌کند. از دکمه‌ی «عکس» استفاده کنید.',
+    framed: 'این صفحه داخل قاب دیگری باز شده و اجازه‌ی دوربین ندارد. از «عکس» استفاده کنید یا فایل را مستقیم باز کنید.',
+    denied: 'اجازه‌ی دوربین داده نشد. از تنظیمات مرورگر اجازه دهید یا از «عکس» استفاده کنید.', camErr: 'دوربین باز نشد: ',
+    badImg: 'این فایل تصویری خوانده نشد.', saveErr: 'ذخیره ممکن نشد؛ از اسکرین‌شات استفاده کنید.', other: 'English' },
+  en: { title: 'Dog Vision', tagline: "See the world through a dog's eyes: colour, sharpness, contrast and dim light, based on published research.",
+    info: 'The science', setTitle: 'Simulation settings', close: 'Close', breed: 'Head shape (retina layout)', long: 'Long nose · horizontal streak',
+    short: 'Short nose · central', light: 'Light level', day: 'Day', night: 'Dim / night', acu: 'Dog acuity',
+    acuHint: 'Default 8 cycles/degree ≈ 20/75. Measured range 5.5–19.5.', fov: 'Camera field of view (long side)',
+    fovHint: 'Most phone main cameras cover about 65–75°. Needed to compute the blur correctly.', zoom: 'Zoom',
+    zoomHint: 'A phone screen shrinks the whole scene; zoom in to see the blur closer to its true size.', effects: 'Effects',
+    cColor: 'Two-colour vision', cBlur: 'Lower acuity', cPeri: 'Peripheral blur', cCore: 'Brightness discrimination', reset: 'Reset to defaults',
+    photo: 'Photo', flip: 'Flip', cmp: 'Compare', save: 'Save', set: 'Settings',
+    tagD: 'Dog', tagH: 'Human', tagDN: 'Dog, dim light', tagHN: 'Human, dim light', cam: 'Live camera', stop: 'Stop', cpd: 'cycles/°',
+    np: 'neutral point ≈ {n} nm', demo: 'Sample: a park. Tap “Live camera” or “Photo”. Drag the divider.',
+    noGL: 'Your browser does not support WebGL.', https: 'The live camera only works on an HTTPS page (or localhost). Use “Photo” instead.',
+    framed: 'This page is inside another frame and has no camera access. Use “Photo”, or open the page directly.',
+    denied: 'Camera permission was denied. Allow it in the browser settings, or use “Photo”.', camErr: 'Could not open the camera: ',
+    badImg: 'Could not read this image file.', saveErr: 'Saving failed; take a screenshot instead.', other: 'فارسی' }
+};
+let LANG = 'fa';
+try { LANG = localStorage.getItem('dogvision-lang') || ((navigator.language || '').toLowerCase().startsWith('fa') ? 'fa' : 'en'); } catch (e) {}
+const t = k => (T[LANG][k] ?? T.fa[k] ?? k);
+const fa = (n, d = 0) => n.toLocaleString(LANG === 'fa' ? 'fa-IR' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+for (const el of document.querySelectorAll('[data-t]')) if (!el.closest('[data-lang=en]')) T.fa[el.dataset.t] ??= el.innerHTML;
+T.fa.title = 'دید سگ';
+const stage = $('stage'), cv = $('view'), vid = $('vid'), note = $('note');
+let noteKey = '', noteExtra = '';
+const setNote = (k, extra = '') => { noteKey = k; noteExtra = extra; note.textContent = k ? t(k) + extra : ''; };
+
+// ---------- WebGL ----------
+const gl = cv.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+if (!gl) setNote('noGL');
+
+const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}';
+const BLUR = `precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 dir,size;uniform float sig,ppd,mode;
+vec3 dec(vec3 c){return pow(c,vec3(2.2));}
+float mult(){ if(mode<0.5) return 1.0; vec2 e=(v-0.5)*size/ppd; float m;
+  if(mode<1.5){ float a=e.x/35.0, b=e.y/12.0; m=1.0+0.6*a*a+0.8*b*b; }   // visual streak: sharp horizontal band
+  else { m=1.0+0.9*dot(e,e)/484.0; }                                      // area centralis: radial fall-off
+  return min(m,4.0); }
+void main(){ float s=sig*mult(); vec3 c=dec(texture2D(t,v).rgb);
+  if(s>0.25){ float st=max(1.0,s*0.25); vec2 px=dir/size; float ws=1.0;
+    for(int i=1;i<=12;i++){ float x=float(i)*st; if(x>s*3.0) break; float w=exp(-0.5*x*x/(s*s));
+      c+=w*(dec(texture2D(t,v+px*x).rgb)+dec(texture2D(t,v-px*x).rgb)); ws+=2.0*w; }
+    c/=ws; }
+  gl_FragColor=vec4(pow(c,vec3(1.0/2.2)),1.0); }`;
+const DOWN = `precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 tx;uniform vec3 lw;
+void main(){ float y=0.0; for(int i=0;i<4;i++) for(int j=0;j<4;j++){ vec2 o=(vec2(float(i),float(j))-1.5)*2.0*tx; y+=dot(pow(texture2D(t,v+o).rgb,vec3(2.2)),lw);}
+  gl_FragColor=vec4(vec3(pow(max(y/16.0,0.0),1.0/2.2)),1.0); }`;
+const FINAL = `precision highp float;varying vec2 v;uniform sampler2D src,dog,mean;uniform mat3 M;
+uniform vec3 lumY,rod;uniform vec2 cover;uniform float zoom,split,night,useColor,useCore,coreT,time,mirror,hgain;
+vec3 dec(vec3 c){return pow(max(c,0.0),vec3(2.2));}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){ vec2 uv=0.5+(v-0.5)*cover/zoom; if(mirror>0.5) uv.x=1.0-uv.x; vec3 c;
+  if(v.x<split){ c=dec(texture2D(src,uv).rgb);
+    if(night>0.5){ c=mix(c,vec3(dot(c,rod)),0.6)*hgain; } }
+  else { vec3 lin=dec(texture2D(dog,uv).rgb); c=lin;
+    if(useColor>0.5) c=M*c;
+    if(useCore>0.5){ float Y=max(dot(c,lumY),0.0); float Ym=dec(texture2D(mean,uv).rgb).r;
+      float d=log(Y+0.002)-log(Ym+0.002); float k=clamp(d/coreT,-9.0,9.0); float e=exp(2.0*k);
+      float d2=d-coreT*(e-1.0)/(e+1.0); c*=exp(d2-d); }
+    if(night>0.5){ c=mix(c,vec3(dot(lin,rod)),0.6); float n=hash(gl_FragCoord.xy+fract(time)*97.0)-0.5; c+=n*0.06*sqrt(max(c,0.0)+0.003); } }
+  gl_FragColor=vec4(pow(clamp(c,0.0,1.0),vec3(1.0/2.2)),1.0); }`;
+
+function prog(fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+let P = null;
+if (gl) {
+  P = { blur: prog(BLUR), down: prog(DOWN), fin: prog(FINAL) };
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+}
+function tex(w, h) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  return t;
+}
+function fbo(w, h) { const t = tex(w, h), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }; }
+
+const srcTex = gl ? tex() : null;
+let F = null, pw = 0, ph = 0;
+function ensureBuffers(w, h) {
+  if (F && pw === w && ph === h) return;
+  if (F) for (const k in F) { gl.deleteTexture(F[k].t); gl.deleteFramebuffer(F[k].f); }
+  pw = w; ph = h;
+  const sw = Math.max(8, Math.round(w / 8)), sh = Math.max(8, Math.round(h / 8));
+  F = { a: fbo(w, h), b: fbo(w, h), s1: fbo(sw, sh), s2: fbo(sw, sh), h1: fbo(w, h), h2: fbo(w, h) };
+}
+function pass(pr, target, texs, set) {
+  gl.useProgram(pr.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.f : null);
+  gl.viewport(0, 0, target ? target.w : cv.width, target ? target.h : cv.height);
+  texs.forEach(([name, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(pr.u[name], i); });
+  set(pr.u);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// ---------- source handling ----------
+let source = null;      // {el, w, h, live, mirror}
+let stream = null, facing = 'environment';
+function uploadSource() {
+  gl.bindTexture(gl.TEXTURE_2D, srcTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source.el);
+}
+function setStill(canvas) {
+  stopCam();
+  source = { el: canvas, w: canvas.width, h: canvas.height, live: false, mirror: false };
+  uploadSource(); render();
+}
+
+// Demo scene so the tool opens working: a park with toys of different colours
+function demoScene() {
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const x = c.getContext('2d');
+  let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  let g = x.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, '#4f8fe0'); g.addColorStop(1, '#bcdcf5'); x.fillStyle = g; x.fillRect(0, 0, 1600, 560);
+  x.fillStyle = '#fff8'; for (let i = 0; i < 5; i++) { const cx = r() * 1600, cy = 80 + r() * 220; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(cx + k * 40, cy + Math.sin(k) * 14, 40 + r() * 20, 0, 7); x.fill(); } }
+  for (let i = 0; i < 26; i++) { const tx = i * 64 + r() * 40, th = 160 + r() * 140; x.fillStyle = `hsl(${105 + r() * 30},${35 + r() * 20}%,${22 + r() * 12}%)`; x.beginPath(); x.ellipse(tx, 560 - th / 2, 50 + r() * 30, th / 2, 0, 0, 7); x.fill(); }
+  g = x.createLinearGradient(0, 540, 0, 1200); g.addColorStop(0, '#5f9a3a'); g.addColorStop(1, '#3d7425'); x.fillStyle = g; x.fillRect(0, 540, 1600, 660);
+  for (let i = 0; i < 2600; i++) { const gx = r() * 1600, gy = 560 + r() * 640; x.strokeStyle = `hsl(${85 + r() * 40},50%,${25 + r() * 25}%)`; x.lineWidth = 1 + (gy - 540) / 300; x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + r() * 6 - 3, gy - 6 - (gy - 540) / 30); x.stroke(); }
+  x.fillStyle = '#c9b28a'; x.beginPath(); x.moveTo(640, 560); x.lineTo(760, 560); x.lineTo(1100, 1200); x.lineTo(380, 1200); x.fill();
+  const flowers = ['#d8262e', '#f2c84b', '#8e3fb5', '#ffffff', '#e7608f'];
+  for (let i = 0; i < 90; i++) { const fx = r() < .5 ? r() * 420 : 1150 + r() * 450, fy = 620 + r() * 560, fr = 4 + (fy - 560) / 60; x.fillStyle = flowers[i % 5]; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(fx + Math.cos(k * 1.26) * fr, fy + Math.sin(k * 1.26) * fr, fr * .8, 0, 7); x.fill(); } }
+  const ball = (bx, by, br, col, hi) => { x.fillStyle = '#0003'; x.beginPath(); x.ellipse(bx + br * .3, by + br * .9, br, br * .3, 0, 0, 7); x.fill(); const gg = x.createRadialGradient(bx - br * .4, by - br * .4, br * .1, bx, by, br); gg.addColorStop(0, hi); gg.addColorStop(1, col); x.fillStyle = gg; x.beginPath(); x.arc(bx, by, br, 0, 7); x.fill(); };
+  ball(560, 930, 85, '#c4161c', '#ff6a6a');        // red ball on green grass: the classic case
+  ball(860, 820, 48, '#c9d81a', '#f4ff8a');        // tennis ball
+  x.fillStyle = '#1f4fd6'; x.beginPath(); x.ellipse(1060, 1010, 120, 38, -.1, 0, 7); x.fill(); x.fillStyle = '#5c86ff'; x.beginPath(); x.ellipse(1060, 1000, 90, 22, -.1, 0, 7); x.fill();
+  x.fillStyle = '#ff7a00'; x.beginPath(); x.moveTo(300, 1060); x.lineTo(360, 860); x.lineTo(420, 1060); x.fill(); x.fillStyle = '#fff'; x.fillRect(332, 950, 56, 22);
+  x.fillStyle = '#2bb3a6'; x.fillRect(1240, 760, 150, 90); x.fillStyle = '#e04d9a'; x.fillRect(1240, 740, 150, 24);
+  return c;
+}
+
+async function startCam() {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    setNote('https'); return;
+  }
+  try {
+    stopCam();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    vid.srcObject = stream; await vid.play();
+    source = { el: vid, w: vid.videoWidth, h: vid.videoHeight, live: true, mirror: facing === 'user' };
+    $('flipBtn').hidden = false; $('camBtn').querySelector('span').textContent = t('stop');
+    setNote(''); loop();
+  } catch (e) {
+    if (e.name === 'NotAllowedError') setNote(window.top !== window.self ? 'framed' : 'denied'); else setNote('camErr', e.message || e.name);
+  }
+}
+function stopCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; $('flipBtn').hidden = true; $('camBtn').querySelector('span').textContent = t('cam');
+}
+
+// ---------- rendering ----------
+let raf = 0;
+function loop() {
+  if (!source?.live || !stream) return;
+  if (vid.readyState >= 2 && vid.videoWidth) { source.w = vid.videoWidth; source.h = vid.videoHeight; uploadSource(); render(); }
+  raf = vid.requestVideoFrameCallback ? vid.requestVideoFrameCallback(loop) : requestAnimationFrame(loop);
+}
+function resize() {
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(stage.clientWidth * d), h = Math.round(stage.clientHeight * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+function render() {
+  if (!gl || !source) return;
+  resize();
+  const cap = 1920, k = Math.min(1, cap / Math.max(source.w, source.h));
+  const w = Math.round(source.w * k), h = Math.round(source.h * k);
+  ensureBuffers(w, h);
+  const ppd = Math.max(w, h) / S.fov;                         // pixels per degree of visual angle
+  const fc = S.acu * (S.light === 'night' ? NIGHT_ACUITY : 1); // cutoff, cycles/degree
+  const sig = S.blur ? (0.342 / fc) * ppd : 0;                // Gaussian with MTF 0.1 at fc
+  const mode = S.blur && S.peri ? (S.breed === 'long' ? 1 : 2) : 0;
+  const blur = (inT, out, dir, sg, md, pp) => pass(P.blur, out, [['t', inT]], u => { gl.uniform2f(u.dir, dir[0], dir[1]); gl.uniform2f(u.size, out.w, out.h); gl.uniform1f(u.sig, sg); gl.uniform1f(u.ppd, pp); gl.uniform1f(u.mode, md); });
+  blur(srcTex, F.a, [1, 0], sig, mode, ppd);
+  blur(F.a.t, F.b, [0, 1], sig, mode, ppd);
+  // local mean luminance (~1 degree surround) for brightness-discrimination stage
+  const lw = S.color ? [0, 1, 2].map(j => LUM[0] * DOG_M[j * 3] + LUM[1] * DOG_M[j * 3 + 1] + LUM[2] * DOG_M[j * 3 + 2]) : LUM;
+  if (S.core) {
+    pass(P.down, F.s1, [['t', F.b.t]], u => { gl.uniform2f(u.tx, 1 / w, 1 / h); gl.uniform3fv(u.lw, lw); });
+    const sp = ppd * F.s1.w / w;
+    blur(F.s1.t, F.s2, [1, 0], 1.0 * sp, 0, sp);
+    blur(F.s2.t, F.s1, [0, 1], 1.0 * sp, 0, sp);
+  }
+  let human = srcTex;
+  if (S.light === 'night') {   // humans lose acuity in dim light too
+    const hs = (0.342 / HUMAN_NIGHT_ACUITY) * ppd;
+    blur(srcTex, F.h1, [1, 0], hs, 0, ppd); blur(F.h1.t, F.h2, [0, 1], hs, 0, ppd); human = F.h2.t;
+  }
+  const ca = cv.width / cv.height, ia = w / h;
+  const cover = ca > ia ? [1, ia / ca] : [ca / ia, 1];
+  pass(P.fin, null, [['src', human], ['dog', F.b.t], ['mean', F.s1.t]], u => {
+    gl.uniformMatrix3fv(u.M, false, DOG_M); gl.uniform3fv(u.lumY, LUM); gl.uniform3fv(u.rod, ROD);
+    gl.uniform2f(u.cover, cover[0], cover[1]); gl.uniform1f(u.zoom, S.zoom);
+    gl.uniform1f(u.split, S.cmp ? split : 0); gl.uniform1f(u.night, S.light === 'night' ? 1 : 0);
+    gl.uniform1f(u.useColor, S.color ? 1 : 0); gl.uniform1f(u.useCore, S.core ? 1 : 0); gl.uniform1f(u.coreT, CORE_T);
+    gl.uniform1f(u.time, performance.now() / 1000); gl.uniform1f(u.mirror, source.mirror ? 1 : 0); gl.uniform1f(u.hgain, HUMAN_NIGHT_GAIN);
+  });
+}
+
+// ---------- compare divider ----------
+let split = 0.5, dragging = false;
+function placeDivider() {
+  const on = S.cmp; $('divider').hidden = !on; $('tagH').hidden = !on;
+  $('tagH').textContent = t(S.light === 'night' ? 'tagHN' : 'tagH');
+  $('tagD').textContent = t(S.light === 'night' ? 'tagDN' : 'tagD');
+  $('divider').style.left = (split * 100) + '%';
+}
+const setSplit = e => { const r = stage.getBoundingClientRect(); split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); placeDivider(); if (!source?.live) render(); };
+cv.addEventListener('pointerdown', e => { if (!S.cmp) return; dragging = true; cv.setPointerCapture(e.pointerId); setSplit(e); });
+cv.addEventListener('pointermove', e => { if (dragging) setSplit(e); });
+cv.addEventListener('pointerup', () => { dragging = false; });
+cv.addEventListener('dblclick', () => { S.zoom = S.zoom >= 3 ? 1 : S.zoom >= 2 ? 3 : 2; sync(); });
+
+// ---------- controls ----------
+function sync() {
+  for (const [id, key] of [['segBreed', 'breed'], ['segLight', 'light']])
+    for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === S[key]);
+  $('acu').value = S.acu; $('fov').value = S.fov; $('zoom').value = S.zoom;
+  $('acuV').textContent = `${fa(S.acu, S.acu % 1 ? 1 : 0)} ${t('cpd')} ≈ ${fa(20)}/${fa(Math.round(600 / S.acu))}`;
+  $('fovV').textContent = `${fa(S.fov)}°`;
+  $('zoomV').textContent = `${fa(S.zoom, 1)}×`;
+  $('cColor').checked = S.color; $('cBlur').checked = S.blur; $('cPeri').checked = S.peri; $('cCore').checked = S.core;
+  $('cPeri').disabled = !S.blur;
+  $('cmpBtn').setAttribute('aria-pressed', S.cmp);
+  placeDivider(); save();
+  if (!source?.live) render();
+}
+for (const [id, key] of [['segBreed', 'breed'], ['segLight', 'light']])
+  $(id).addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { S[key] = v; sync(); } });
+for (const [id, key] of [['acu', 'acu'], ['fov', 'fov'], ['zoom', 'zoom']]) $(id).addEventListener('input', e => { S[key] = +e.target.value; sync(); });
+for (const [id, key] of [['cColor', 'color'], ['cBlur', 'blur'], ['cPeri', 'peri'], ['cCore', 'core']]) $(id).addEventListener('change', e => { S[key] = e.target.checked; sync(); });
+$('resetBtn').addEventListener('click', () => { S = { ...DEF }; sync(); });
+$('cmpBtn').addEventListener('click', () => { S.cmp = !S.cmp; sync(); });
+$('camBtn').addEventListener('click', () => { if (stream) { stopCam(); setStill(demo); } else startCam(); });
+$('flipBtn').addEventListener('click', () => { facing = facing === 'environment' ? 'user' : 'environment'; startCam(); });
+$('photoBtn').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => {
+    const k = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); setStill(c); setNote('');
+  };
+  img.onerror = () => setNote('badImg');
+  img.src = URL.createObjectURL(f); e.target.value = '';
+});
+$('saveBtn').addEventListener('click', () => {
+  render();
+  try { const a = document.createElement('a'); a.href = cv.toDataURL('image/jpeg', 0.92); a.download = 'dog-vision.jpg'; document.body.appendChild(a); a.click(); a.remove(); }
+  catch (e) { setNote('saveErr'); }
+});
+const sheet = (id, show) => { $(id).hidden = !show; };
+$('setBtn').addEventListener('click', () => { sheet('info', false); sheet('settings', $('settings').hidden); });
+$('infoBtn').addEventListener('click', () => { sheet('settings', false); sheet('info', true); });
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.sheet').hidden = true));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.sheet').forEach(s => s.hidden = true); });
+const ro = new ResizeObserver(() => { if (!source?.live) render(); });
+ro.observe(stage);
+
+// ---------- science figures ----------
+const g = (l, mu, a, b) => { const t = (l - mu) / (l < mu ? a : b); return Math.exp(-0.5 * t * t); };
+const xb = l => 1.056 * g(l, 599.8, 37.9, 31) + 0.362 * g(l, 442, 16, 26.7) - 0.065 * g(l, 501.1, 20.4, 26.2);
+const yb = l => 0.821 * g(l, 568.8, 46.9, 40.5) + 0.286 * g(l, 530.9, 16.3, 31.1);
+const zb = l => 1.217 * g(l, 437, 11.8, 36) + 0.681 * g(l, 459, 26, 13.8);
+function gov(l, m) { const x = m / l, a = 0.8795 + 0.0459 * Math.exp(-((m - 300) ** 2) / 11940);
+  return 1 / (Math.exp(69.7 * (a - x)) + Math.exp(28 * (0.922 - x)) + Math.exp(-14.9 * (1.104 - x)) + 0.674) + 0.26 * Math.exp(-(((l - 189 - 0.315 * m) / (-40.5 + 0.195 * m)) ** 2)); }
+const enc = v => Math.round(255 * Math.pow(Math.min(1, Math.max(0, v)), 1 / 2.2));
+function drawSpectra() {
+  const bb = l => { const x = l * 1e-9; return 1 / (x ** 5 * (Math.exp(0.014388 / (x * 6504)) - 1)); };
+  let sw = 0, lw2 = 0; for (let l = 380; l <= 720; l++) { sw += gov(l, 429) * bb(l); lw2 += gov(l, 555) * bb(l); }
+  const [cH, ...restH] = document.querySelectorAll('.specH'), [cD, ...restD] = document.querySelectorAll('.specD');
+  const hC = cH.getContext('2d'), dC = cD.getContext('2d'); let np = 0, lmax = 0;
+  for (let l = 400; l <= 700; l++) lmax = Math.max(lmax, gov(l, 555));
+  for (let i = 0; i < 600; i++) {
+    const l = 400 + i / 2;
+    let rgb = [[3.2404542, -1.5371385, -0.4985314], [-0.969266, 1.8760108, 0.041556], [0.0556434, -0.2040259, 1.0572252]].map(r => r[0] * xb(l) + r[1] * yb(l) + r[2] * zb(l));
+    const mn = Math.min(...rgb); if (mn < 0) rgb = rgb.map(v => v - mn); const mx = Math.max(...rgb); rgb = rgb.map(v => v / mx);
+    hC.fillStyle = `rgb(${rgb.map(enc)})`; hC.fillRect(i, 0, 1, 46);
+    const s = gov(l, 429) / sw, L = gov(l, 555) / lw2, c = (s - L) / (s + L);   // dog opponent signal, 0 = neutral
+    if (!np && c < 0) np = l;
+    const sat = Math.min(1, Math.abs(c) * 1.4), bright = 0.25 + 0.75 * Math.pow(Math.max(gov(l, 555), gov(l, 429) * 0.6) / lmax, 0.8);
+    const hue = c > 0 ? [0.18, 0.32, 1] : [1, 0.9, 0.12], grey = 0.6;
+    const out = hue.map(h => bright * (grey + (h - grey) * sat));
+    dC.fillStyle = `rgb(${out.map(enc)})`; dC.fillRect(i, 0, 1, 46);
+  }
+  dC.fillStyle = '#000'; dC.fillRect((np - 400) * 2, 0, 2, 46);
+  for (const c of restH) c.getContext('2d').drawImage(cH, 0, 0);
+  for (const c of restD) c.getContext('2d').drawImage(cD, 0, 0);
+  npNm = np;
+}
+let npNm = 0;
+function wedge(cx, cy, r, a0, a1) { const p = a => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)]; const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${cx},${cy} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z`; }
+function drawFov(cls, total, bino, dog) {
+  const cx = 100, cy = 78, h = total / 2;
+  const head = dog ? `<ellipse cx="100" cy="86" rx="13" ry="17" fill="#c9a26a"/><ellipse cx="100" cy="70" rx="6" ry="9" fill="#c9a26a"/><circle cx="100" cy="62" r="3" fill="#222"/>`
+                   : `<circle cx="100" cy="82" r="13" fill="#e1b48c"/>`;
+  for (const el of document.querySelectorAll('.' + cls)) el.innerHTML = `<path d="${wedge(cx, cy, 70, -h, h)}" fill="#5b8cff" opacity=".35"/><path d="${wedge(cx, cy, 70, -bino / 2, bino / 2)}" fill="#f2d03b" opacity=".75"/>${head}`;
+}
+drawSpectra(); drawFov('fovH', 200, 120, false); drawFov('fovD', 250, 45, true);
+
+// ---------- language switch ----------
+function applyLang() {
+  const root = document.documentElement; root.lang = LANG; root.dir = LANG === 'fa' ? 'rtl' : 'ltr';
+  document.title = t('title');
+  for (const el of document.querySelectorAll('[data-t]')) if (!el.closest('[data-lang]')) el.innerHTML = t(el.dataset.t);
+  for (const w of document.querySelectorAll('#info [data-lang]')) w.hidden = w.dataset.lang !== LANG;
+  $('langBtn').textContent = t('other'); $('langBtn').lang = LANG === 'fa' ? 'en' : 'fa';
+  $('camBtn').querySelector('span').textContent = t(stream ? 'stop' : 'cam');
+  for (const el of document.querySelectorAll('.npLab')) el.textContent = t('np').replace('{n}', fa(npNm));
+  note.textContent = noteKey ? t(noteKey) + noteExtra : '';
+  try { localStorage.setItem('dogvision-lang', LANG); } catch (e) {}
+  sync();
+}
+$('langBtn').addEventListener('click', () => { LANG = LANG === 'fa' ? 'en' : 'fa'; applyLang(); });
+
+// ---------- boot ----------
+const demo = demoScene();
+applyLang();
+if (gl) { setStill(demo); setNote('demo'); setTimeout(() => { if (noteKey === 'demo') setNote(''); }, 7000); }
+}
+</script>
+</body>
+</html>
