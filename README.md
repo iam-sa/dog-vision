@@ -7,6 +7,7 @@ Everything runs in the browser with WebGL; there is no server and no build step.
 
 - `index.html`: the whole app
 - `tools/derive-dog-matrix.mjs`: derivation of the dog colour matrix (`node tools/derive-dog-matrix.mjs`)
+- `manifest.webmanifest`, `icons/`: app icon and install info, so the page can be added to a phone's home screen as an app (PWA)
 
 ## Publish on GitHub Pages
 
@@ -14,7 +15,7 @@ The live camera needs HTTPS, and GitHub Pages provides it for free.
 
 ### Option A: in the browser, no tools
 1. Sign in at https://github.com and click **New repository**. Name it, for example, `dog-vision`, set it to **Public**, and click **Create repository**.
-2. On the new repository page, click **uploading an existing file**. Drag in `index.html`, `README.md` and the `tools` folder, then click **Commit changes**.
+2. On the new repository page, click **uploading an existing file**. Drag in `index.html`, `README.md`, `manifest.webmanifest` and the `tools` and `icons` folders, then click **Commit changes**.
 3. Open **Settings → Pages**. Under **Build and deployment**, set **Source** to *Deploy from a branch*, choose branch `main` and folder `/ (root)`, and click **Save**.
 4. Wait a minute or two. The site appears at `https://<your-username>.github.io/dog-vision/`.
 5. Open that address on your phone, tap **Live camera**, and allow camera access.
@@ -23,7 +24,7 @@ The live camera needs HTTPS, and GitHub Pages provides it for free.
 ```bash
 cd dogVision
 git init -b main
-git add index.html README.md tools
+git add index.html README.md manifest.webmanifest tools icons
 git commit -m "Dog vision simulator"
 gh repo create dog-vision --public --source . --push
 gh api -X POST repos/{owner}/dog-vision/pages -f "source[branch]=main" -f "source[path]=/"
@@ -36,5 +37,6 @@ After that, turn on Pages as in step 3 above.
 Commit and push again, or upload the changed file in the browser. Pages redeploys in about a minute.
 
 ## Notes
+- **Install as an app:** on Android Chrome use the menu → *Add to home screen* / *Install app*; on iPhone Safari use Share → *Add to Home Screen*.
 - Opening `index.html` directly from your phone's files, or through plain `http://` on a local network, usually blocks the camera. **Photo** mode still works there.
 - If your browser's language is Persian, the page starts in Persian; otherwise it starts in English. The button in the header switches language, and the choice is remembered.

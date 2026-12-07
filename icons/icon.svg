@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Dog Vision app icon: a happy dog in the two colours dogs see best (blue + yellow),
+       framed by camera viewfinder corners. Face stays inside the maskable safe zone (r = 205). -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="72%">
+      <stop offset="0" stop-color="#2f55c9"/>
+      <stop offset="1" stop-color="#0b1430"/>
+    </radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe36e"/>
+      <stop offset="1" stop-color="#f0bd28"/>
+    </linearGradient>
+    <linearGradient id="ear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9802a"/>
+      <stop offset="1" stop-color="#8a5a17"/>
+    </linearGradient>
+    <path id="earL" d="M168 168 C 112 160, 86 236, 104 300 C 114 338, 156 342, 168 306 C 178 272, 192 196, 168 168 Z"/>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- viewfinder corners -->
+  <g fill="none" stroke="#f2d03b" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+    <path d="M64 134 V64 H134"/><path d="M378 64 H448 V134"/>
+    <path d="M448 378 V448 H378"/><path d="M134 448 H64 V378"/>
+  </g>
+
+  <g transform="translate(256 262) scale(1.1) translate(-256 -262)">
+  <!-- soft shadow under head -->
+  <ellipse cx="256" cy="392" rx="96" ry="16" fill="#050a1c" opacity=".45"/>
+
+  <!-- ears (behind head) -->
+  <use href="#earL" fill="url(#ear)"/>
+  <use href="#earL" fill="url(#ear)" transform="matrix(-1 0 0 1 512 0)"/>
+
+  <!-- head -->
+  <ellipse cx="256" cy="262" rx="110" ry="116" fill="url(#face)"/>
+  <!-- light edge on top of head -->
+  <path d="M176 196 Q256 128 336 196" fill="none" stroke="#fff6c4" stroke-width="8" stroke-linecap="round" opacity=".6"/>
+
+  <!-- muzzle -->
+  <ellipse cx="256" cy="320" rx="70" ry="50" fill="#fff3c4"/>
+
+  <!-- cheeks -->
+  <ellipse cx="184" cy="298" rx="16" ry="10" fill="#ff8f6b" opacity=".45"/>
+  <ellipse cx="328" cy="298" rx="16" ry="10" fill="#ff8f6b" opacity=".45"/>
+
+  <!-- eyes -->
+  <g fill="#121833">
+    <ellipse cx="208" cy="248" rx="21" ry="24"/>
+    <ellipse cx="304" cy="248" rx="21" ry="24"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="216" cy="238" r="8"/><circle cx="201" cy="258" r="3.5"/>
+    <circle cx="312" cy="238" r="8"/><circle cx="297" cy="258" r="3.5"/>
+  </g>
+  <!-- eyebrows -->
+  <g fill="none" stroke="#a06a1c" stroke-width="7" stroke-linecap="round">
+    <path d="M190 210 Q206 200 222 208"/><path d="M290 208 Q306 200 322 210"/>
+  </g>
+
+  <!-- tongue -->
+  <path d="M242 334 Q240 372 256 374 Q272 372 270 334 Z" fill="#ff7b9c"/>
+  <path d="M256 340 V360" stroke="#e0567c" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- nose -->
+  <path d="M230 290 Q256 278 282 290 Q284 302 268 314 Q256 322 244 314 Q228 302 230 290 Z" fill="#121833"/>
+  <ellipse cx="247" cy="292" rx="8" ry="4.5" fill="#fff" opacity=".55"/>
+
+  <!-- mouth -->
+  <path d="M256 316 V330 M256 330 Q240 346 224 334 M256 330 Q272 346 288 334" fill="none" stroke="#121833" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
